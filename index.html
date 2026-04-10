@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI English Tutor - Leisure Activities</title>
+
+    <style>
+        :root {
+            --primary-color: #6c5ce7;
+            --bg-color: #f0f3ff;
+            --card-front: #ffffff;
+            --card-back: #eef2ff;
+            --font-stack: "Segoe UI", "Roboto", sans-serif;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: var(--font-stack);
+            background-color: var(--bg-color);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .header-title {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 14px;
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        #game-screen {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-around;
+            padding: 20px 0;
+            box-sizing: border-box;
+        }
+
+        .progress {
+            font-size: 18px;
+            color: var(--primary-color);
+            font-weight: bold;
+            background: #fff;
+            padding: 8px 25px;
+            border-radius: 20px;
+        }
+
+        .card-container {
+            width: 320px;
+            height: 440px;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+
+        .card-inner.is-flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 40px;
+            border: 12px solid white;
+            box-shadow: 0 15px 40px rgba(108,92,231,0.1);
+            padding: 25px;
+            box-sizing: border-box;
+        }
+
+        .card-front { background: var(--card-front); }
+        .card-back {
+            background: var(--card-back);
+            transform: rotateY(180deg);
+        }
+
+        .word-en {
+            font-size: 34px;
+            font-weight: 800;
+            margin-bottom: 10px;
+        }
+
+        .word-zh {
+            font-size: 30px;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+        }
+
+        .example-box {
+            background: white;
+            padding: 15px;
+            border-radius: 20px;
+            border: 2px dashed #d1d8ff;
+        }
+
+        .btn-speak {
+            margin-top: 10px;
+            background: #ffeaa7;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            width: 90%;
+            max-width: 420px;
+        }
+
+        .btn-nav {
+            flex: 1;
+            padding: 15px;
+            font-size: 16px;
+            border: none;
+            border-radius: 30px;
+            background: #a29bfe;
+            color: white;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="header-title">AI English Tutor</div>
+
+<div id="game-screen">
+    <div class="progress" id="progress-text"></div>
+
+    <div class="card-container" onclick="flipCard()">
+        <div class="card-inner" id="main-card">
+            <div class="card-face card-front">
+                <div class="word-en" id="display-word-en"></div>
+                <div style="color:#d1d8ff;">點擊翻卡聽讀 👆</div>
+            </div>
+            <div class="card-face card-back">
+                <div class="word-zh" id="display-word-zh"></div>
+                <div class="example-box">
+                    <div id="display-example"></div>
+                    <button class="btn-speak" onclick="speak(event,'sentence')">🎧 聽例句</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn-nav" onclick="prevCard(event)">⬅️ 上一張</button>
+        <button class="btn-nav" onclick="speak(event,'word')">🔊 再聽單字</button>
+        <button class="btn-nav" onclick="nextCard(event)">下一張 ➡️</button>
+    </div>
+</div>
+
+<script>
+const wordData = [
+    { word: "watch a magic show", zh: "看魔術表演", example: "I like to watch a magic show." },
+    { word: "go fishing", zh: "去釣魚", example: "We go fishing on Sundays." },
+    { word: "play chess", zh: "下棋", example: "He plays chess with his friend." },
+    { word: "play table tennis", zh: "打乒乓球", example: "They play table tennis after school." },
+    { word: "read magazines", zh: "看雜誌", example: "She reads magazines at home." },
+    { word: "go roller skating", zh: "溜直排輪", example: "I go roller skating in the park." },
+    { word: "go skateboarding", zh: "玩滑板", example: "He goes skateboarding every weekend." },
+    { word: "play Frisbee", zh: "玩飛盤", example: "We play Frisbee on the grass." },
+    { word: "play the ukulele", zh: "彈烏克麗麗", example: "She plays the ukulele well." },
+    { word: "watch a concert", zh: "看音樂會", example: "They watch a concert at night." },
+    { word: "do a jigsaw puzzle", zh: "拼拼圖", example: "I do a jigsaw puzzle with my sister." },
+    { word: "do karate", zh: "練空手道", example: "He does karate after class." },
+    { word: "go cycling", zh: "騎腳踏車", example: "We go cycling together." },
+    { word: "go hiking", zh: "健行", example: "They go hiking in the mountains." },
+    { word: "go jogging", zh: "慢跑", example: "She goes jogging every morning." }
+];
+
+let currentIndex = 0;
+const synth = window.speechSynthesis;
+
+function speak(e, type) {
+    if (e) e.stopPropagation();
+    const text = type === "word"
+        ? wordData[currentIndex].word
+        : wordData[currentIndex].example;
+
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US";
+    u.rate = 0.9;
+    synth.speak(u);
+}
+
+function updateCard() {
+    const card = document.getElementById("main-card");
+    card.classList.remove("is-flipped");
+
+    const item = wordData[currentIndex];
+    document.getElementById("display-word-en").innerText = item.word;
+    document.getElementById("display-word-zh").innerText = item.zh;
+    document.getElementById("display-example").innerText = item.example;
+    document.getElementById("progress-text").innerText =
+        `Word ${currentIndex + 1} / ${wordData.length}`;
+}
+
+function flipCard() {
+    const card = document.getElementById("main-card");
+    if (!card.classList.contains("is-flipped")) {
+        card.classList.add("is-flipped");
+        speak(null, "word");
+    } else {
+        card.classList.remove("is-flipped");
+    }
+}
+
+function nextCard(e) {
+    e.stopPropagation();
+    if (currentIndex < wordData.length - 1) {
+        currentIndex++;
+        updateCard();
+    }
+}
+
+function prevCard(e) {
+    e.stopPropagation();
+    if (currentIndex > 0) {
+        currentIndex--;
+        updateCard();
+    }
+}
+
+// ✅ 頁面一載入就開始
+updateCard();
+</script>
+
+</body>
+</html>
